@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Backend authentication middleware
+Backend authentication and authorization middleware
 
 ## Completed tasks
 
@@ -21,10 +21,12 @@ Backend authentication middleware
 - Added `backend/scripts/create-test-user.js`, a development-only script for creating one ACTIVE STUDENT test account in MongoDB Atlas using `TEST_USER_PASSWORD` and the existing User model. The script has not been run.
 - Added authentication middleware that validates Bearer JWTs with the existing JWT secret, loads the current user by token subject, rejects missing/invalid/expired tokens and missing/inactive accounts, and attaches only safe user fields to `req.user`.
 - Added isolated middleware tests for missing and malformed authorization, invalid and expired JWTs, missing and inactive users, and a valid active user. All 7 tests pass when run directly with `node test/authenticate.middleware.test.js`; the Node test runner's `node --test` mode hits a Windows sandbox `spawn EPERM` before executing tests, so the package test script uses direct execution.
+- Added reusable role authorization middleware. It accepts one role or a list of roles, returns 401 when `req.user` is missing, returns 403 when the authenticated user's role is not explicitly allowed, and calls `next()` for an allowed role. The middleware uses the User model's existing role list so accepted role names stay consistent.
+- Added authorization tests for missing user, allowed and disallowed roles, multiple allowed roles, and all five defined roles. `npm test` passes all 12 authentication and authorization tests; authorization tests use request mocks and do not access MongoDB.
 
 ## Current task
 
-Authentication middleware is implemented and covered by seven isolated tests. The test-user script for Atlas login verification remains unrun.
+Authentication and role authorization middleware are implemented and covered by 12 isolated tests. The test-user script for Atlas login verification remains unrun.
 
 ## Next task
 
@@ -41,4 +43,4 @@ If database-backed login verification is still needed, run the test-user script 
 
 ## Last working checkpoint
 
-Backend foundation, IPv4 MongoDB connection, User model validation, authentication utilities, login API, authentication middleware, and middleware tests are in place. Database-backed login verification remains pending. No Git checkpoint or commit has been created.
+Backend foundation, IPv4 MongoDB connection, User model validation, authentication utilities, login API, authentication and role authorization middleware, and middleware tests are in place. Database-backed login verification remains pending. No Git checkpoint or commit has been created.
