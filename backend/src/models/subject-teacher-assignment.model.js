@@ -1,0 +1,38 @@
+import mongoose from 'mongoose';
+
+const subjectTeacherAssignmentSchema = new mongoose.Schema(
+  {
+    subject: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Subject',
+      required: true,
+    },
+    classSection: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'ClassSection',
+      required: true,
+    },
+    teacher: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+  },
+  { timestamps: true }
+);
+
+subjectTeacherAssignmentSchema.index(
+  { subject: 1, classSection: 1 },
+  { unique: true }
+);
+
+const SubjectTeacherAssignment = mongoose.model(
+  'SubjectTeacherAssignment',
+  subjectTeacherAssignmentSchema
+);
+
+export default SubjectTeacherAssignment;

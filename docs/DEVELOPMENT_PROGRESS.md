@@ -29,10 +29,12 @@ Backend academic structure models
 - Added isolated ClassSection model tests for valid and required fields, year validation, section normalization, active default, both references, compound unique index, and timestamps. `npm test` passes all 28 authentication, authorization, Department, and ClassSection tests without connecting to MongoDB.
 - Added the Subject Mongoose model with a required Department reference, required trimmed name and uppercase code, `isActive` defaulting to true, timestamps, and a unique compound index on department and code.
 - Added isolated Subject model tests for valid and required fields, name/code trimming, uppercase normalization, active default, Department reference, compound unique index, and timestamps. `npm test` passes all 36 authentication, authorization, and academic model tests without connecting to MongoDB.
+- Added the SubjectTeacherAssignment Mongoose model with required Subject, ClassSection, and User references, `isActive` defaulting to true, timestamps, and a unique compound index on subject and classSection. Department consistency and teacher-role checks remain for the future service layer.
+- Added isolated SubjectTeacherAssignment model tests for valid and required fields, all three references, active default, compound unique index, and timestamps. `npm test` passes all 44 authentication, authorization, and academic model tests without connecting to MongoDB.
 
 ## Current task
 
-The Department, ClassSection, and Subject models are implemented and covered by isolated schema tests. Authentication and authorization middleware are also covered by tests. The test-user script for Atlas login verification remains unrun.
+The Department, ClassSection, Subject, and SubjectTeacherAssignment models are implemented and covered by isolated schema tests. Authentication and authorization middleware are also covered by tests. The test-user script for Atlas login verification remains unrun.
 
 ## Next task
 
@@ -49,4 +51,4 @@ If database-backed login verification is still needed, run the test-user script 
 
 ## Last working checkpoint
 
-Backend foundation, IPv4 MongoDB connection, User, Department, ClassSection, and Subject models, authentication utilities, login API, authentication and role authorization middleware, and tests are in place. Database-backed login verification remains pending. No Git checkpoint or commit has been created.
+Backend foundation, IPv4 MongoDB connection, User, Department, ClassSection, Subject, and SubjectTeacherAssignment models, authentication utilities, login API, authentication and role authorization middleware, and tests are in place. Database-backed login verification remains pending. No Git checkpoint or commit has been created.
