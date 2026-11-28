@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import applicationRoutes from './features/applications/application.routes.js';
 import authRoutes from './features/auth/auth.routes.js';
 import healthRoutes from './routes/health.routes.js';
 
@@ -12,6 +13,7 @@ app.use(express.json());
 
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/applications', applicationRoutes);
 
 app.use((req, res, next) => {
   const error = new Error(`Route not found: ${req.method} ${req.originalUrl}`);
@@ -25,6 +27,7 @@ app.use((error, req, res, next) => {
   res.status(status).json({
     success: false,
     message: status === 500 ? 'Internal server error' : error.message,
+    errors: Array.isArray(error.errors) ? error.errors : [],
   });
 });
 
