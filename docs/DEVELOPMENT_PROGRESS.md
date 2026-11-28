@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Backend authentication and authorization middleware
+Backend academic structure models
 
 ## Completed tasks
 
@@ -23,10 +23,12 @@ Backend authentication and authorization middleware
 - Added isolated middleware tests for missing and malformed authorization, invalid and expired JWTs, missing and inactive users, and a valid active user. All 7 tests pass when run directly with `node test/authenticate.middleware.test.js`; the Node test runner's `node --test` mode hits a Windows sandbox `spawn EPERM` before executing tests, so the package test script uses direct execution.
 - Added reusable role authorization middleware. It accepts one role or a list of roles, returns 401 when `req.user` is missing, returns 403 when the authenticated user's role is not explicitly allowed, and calls `next()` for an allowed role. The middleware uses the User model's existing role list so accepted role names stay consistent.
 - Added authorization tests for missing user, allowed and disallowed roles, multiple allowed roles, and all five defined roles. `npm test` passes all 12 authentication and authorization tests; authorization tests use request mocks and do not access MongoDB.
+- Added the Department Mongoose model with required trimmed name, required trimmed and uppercased unique code, required User reference for the HOD, `isActive` defaulting to true, and timestamps. HOD role validation remains for the future service layer.
+- Added isolated Department model tests for valid and required fields, normalization, unique index configuration, active default, HOD reference, and timestamp configuration. `npm test` passes all 19 authentication, authorization, and Department tests without connecting to MongoDB.
 
 ## Current task
 
-Authentication and role authorization middleware are implemented and covered by 12 isolated tests. The test-user script for Atlas login verification remains unrun.
+The Department model is implemented and covered by isolated schema tests. Authentication and authorization middleware are also covered by tests. The test-user script for Atlas login verification remains unrun.
 
 ## Next task
 
@@ -43,4 +45,4 @@ If database-backed login verification is still needed, run the test-user script 
 
 ## Last working checkpoint
 
-Backend foundation, IPv4 MongoDB connection, User model validation, authentication utilities, login API, authentication and role authorization middleware, and middleware tests are in place. Database-backed login verification remains pending. No Git checkpoint or commit has been created.
+Backend foundation, IPv4 MongoDB connection, User and Department models, authentication utilities, login API, authentication and role authorization middleware, and tests are in place. Database-backed login verification remains pending. No Git checkpoint or commit has been created.
