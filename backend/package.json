@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test/authenticate.middleware.test.js && node test/authorize.middleware.test.js && node test/department.model.test.js && node test/class-section.model.test.js",
+    "test": "node test/authenticate.middleware.test.js && node test/authorize.middleware.test.js && node test/department.model.test.js && node test/class-section.model.test.js && node test/subject.model.test.js",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js"
   },
