@@ -25,10 +25,12 @@ Backend academic structure models
 - Added authorization tests for missing user, allowed and disallowed roles, multiple allowed roles, and all five defined roles. `npm test` passes all 12 authentication and authorization tests; authorization tests use request mocks and do not access MongoDB.
 - Added the Department Mongoose model with required trimmed name, required trimmed and uppercased unique code, required User reference for the HOD, `isActive` defaulting to true, and timestamps. HOD role validation remains for the future service layer.
 - Added isolated Department model tests for valid and required fields, normalization, unique index configuration, active default, HOD reference, and timestamp configuration. `npm test` passes all 19 authentication, authorization, and Department tests without connecting to MongoDB.
+- Added the ClassSection Mongoose model with required Department and User references, academic year restricted to 1–4, trimmed uppercase section, `isActive` defaulting to true, timestamps, and a unique compound index on department, year, and section.
+- Added isolated ClassSection model tests for valid and required fields, year validation, section normalization, active default, both references, compound unique index, and timestamps. `npm test` passes all 28 authentication, authorization, Department, and ClassSection tests without connecting to MongoDB.
 
 ## Current task
 
-The Department model is implemented and covered by isolated schema tests. Authentication and authorization middleware are also covered by tests. The test-user script for Atlas login verification remains unrun.
+The Department and ClassSection models are implemented and covered by isolated schema tests. Authentication and authorization middleware are also covered by tests. The test-user script for Atlas login verification remains unrun.
 
 ## Next task
 
@@ -45,4 +47,4 @@ If database-backed login verification is still needed, run the test-user script 
 
 ## Last working checkpoint
 
-Backend foundation, IPv4 MongoDB connection, User and Department models, authentication utilities, login API, authentication and role authorization middleware, and tests are in place. Database-backed login verification remains pending. No Git checkpoint or commit has been created.
+Backend foundation, IPv4 MongoDB connection, User, Department, and ClassSection models, authentication utilities, login API, authentication and role authorization middleware, and tests are in place. Database-backed login verification remains pending. No Git checkpoint or commit has been created.
