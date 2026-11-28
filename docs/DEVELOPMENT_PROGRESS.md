@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Backend login verification against Atlas
+Backend authentication middleware
 
 ## Completed tasks
 
@@ -19,14 +19,16 @@ Backend login verification against Atlas
 - Added `POST /api/auth/login` with Zod request validation, normalized email lookup, explicit password-hash selection, generic credential failures, inactive-account rejection, JWT response, and safe user fields.
 - Verified the login route over HTTP for active login, incorrect password, nonexistent email, inactive user, missing fields, normalized email, and password-hash exclusion using a test-only in-memory User lookup stub.
 - Added `backend/scripts/create-test-user.js`, a development-only script for creating one ACTIVE STUDENT test account in MongoDB Atlas using `TEST_USER_PASSWORD` and the existing User model. The script has not been run.
+- Added authentication middleware that validates Bearer JWTs with the existing JWT secret, loads the current user by token subject, rejects missing/invalid/expired tokens and missing/inactive accounts, and attaches only safe user fields to `req.user`.
+- Added isolated middleware tests for missing and malformed authorization, invalid and expired JWTs, missing and inactive users, and a valid active user. All 7 tests pass when run directly with `node test/authenticate.middleware.test.js`; the Node test runner's `node --test` mode hits a Windows sandbox `spawn EPERM` before executing tests, so the package test script uses direct execution.
 
 ## Current task
 
-Prepare a real Atlas test account to verify the Login API (script created, not run). Authentication middleware is not implemented.
+Authentication middleware is implemented and covered by seven isolated tests. The test-user script for Atlas login verification remains unrun.
 
 ## Next task
 
-Run the test-user script with a temporary `TEST_USER_PASSWORD`, verify login against Atlas, then delete the test account and remove the temporary script. Authentication middleware, other application models, approval workflow, and frontend implementation have not started.
+If database-backed login verification is still needed, run the test-user script with a temporary `TEST_USER_PASSWORD`, verify login against Atlas, then delete the test account and remove the temporary script. Other application models, approval workflow, and frontend implementation have not started.
 
 ## Known issues
 
@@ -34,8 +36,9 @@ Run the test-user script with a temporary `TEST_USER_PASSWORD`, verify login aga
 - A populated MongoDB credential was found in the prior `.env.example` and replaced with a placeholder. Treat that credential as exposed and rotate it in Atlas; update the ignored `backend/.env` with the new value.
 - Login behavior has not been tested against Atlas data; the route tests used an in-memory User lookup stub. Manual database-backed verification remains.
 - The Atlas test-user script has not been executed. After login verification, remove the test account from Atlas and delete `backend/scripts/create-test-user.js`.
+- Authentication middleware tests use an injected in-memory User model and do not create or modify MongoDB accounts.
 - `npm install` reported two moderate dependency audit findings. Dependencies were not changed in response to the audit output.
 
 ## Last working checkpoint
 
-Backend foundation, IPv4 MongoDB connection, User model validation, authentication utilities, login API, and unrun Atlas test-user script are in place. Database-backed login verification and authentication middleware remain. No Git checkpoint or commit has been created.
+Backend foundation, IPv4 MongoDB connection, User model validation, authentication utilities, login API, authentication middleware, and middleware tests are in place. Database-backed login verification remains pending. No Git checkpoint or commit has been created.
