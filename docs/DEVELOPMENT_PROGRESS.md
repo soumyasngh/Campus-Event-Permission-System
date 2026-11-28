@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Backend foundation and user model
+Backend foundation and authentication utilities
 
 ## Completed tasks
 
@@ -14,20 +14,23 @@ Backend foundation and user model
 - Added backend environment example and ignore rules.
 - Verified the server starts and `GET /api/health` returns the expected JSON response.
 - Added a Mongoose User model with role and status validation, normalized unique email, optional student/faculty references, timestamps, and bcrypt password hashing before save.
+- Added a bcrypt password comparison utility and a JWT generation utility with a minimal `sub`/`role` payload and configurable expiration.
+- Added JWT environment variable examples and ensured `.env.example` remains trackable while actual environment files stay ignored.
 
 ## Current task
 
-User model (complete). Login and authentication are not implemented.
+Authentication utilities (complete). Login API and authentication middleware are not implemented.
 
 ## Next task
 
-Await the user's next instruction. Login/authentication flows, other application models, approval workflow, and frontend implementation have not started.
+Await the user's next instruction. Login API, authentication middleware, other application models, approval workflow, and frontend implementation have not started.
 
 ## Known issues
 
 - MongoDB connectivity was verified successfully using IPv4 (`family: 4`) in `backend/src/config/database.js`. The default IPv6 route previously failed TLS; this is a network-path limitation, not a model issue.
+- A populated MongoDB credential was found in the prior `.env.example` and replaced with a placeholder. Treat that credential as exposed and rotate it in Atlas; update the ignored `backend/.env` with the new value.
 - `npm install` reported two moderate dependency audit findings. Dependencies were not changed in response to the audit output.
 
 ## Last working checkpoint
 
-Backend foundation, IPv4 MongoDB connection, and User model validation complete. Login/authentication not implemented. No Git checkpoint or commit has been created.
+Backend foundation, IPv4 MongoDB connection, User model validation, password comparison, and JWT generation are implemented and checked. Login API and middleware remain unimplemented. No Git checkpoint or commit has been created.
