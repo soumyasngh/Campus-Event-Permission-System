@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Backend foundation and authentication utilities
+Backend login verification against Atlas
 
 ## Completed tasks
 
@@ -16,21 +16,26 @@ Backend foundation and authentication utilities
 - Added a Mongoose User model with role and status validation, normalized unique email, optional student/faculty references, timestamps, and bcrypt password hashing before save.
 - Added a bcrypt password comparison utility and a JWT generation utility with a minimal `sub`/`role` payload and configurable expiration.
 - Added JWT environment variable examples and ensured `.env.example` remains trackable while actual environment files stay ignored.
+- Added `POST /api/auth/login` with Zod request validation, normalized email lookup, explicit password-hash selection, generic credential failures, inactive-account rejection, JWT response, and safe user fields.
+- Verified the login route over HTTP for active login, incorrect password, nonexistent email, inactive user, missing fields, normalized email, and password-hash exclusion using a test-only in-memory User lookup stub.
+- Added `backend/scripts/create-test-user.js`, a development-only script for creating one ACTIVE STUDENT test account in MongoDB Atlas using `TEST_USER_PASSWORD` and the existing User model. The script has not been run.
 
 ## Current task
 
-Authentication utilities (complete). Login API and authentication middleware are not implemented.
+Prepare a real Atlas test account to verify the Login API (script created, not run). Authentication middleware is not implemented.
 
 ## Next task
 
-Await the user's next instruction. Login API, authentication middleware, other application models, approval workflow, and frontend implementation have not started.
+Run the test-user script with a temporary `TEST_USER_PASSWORD`, verify login against Atlas, then delete the test account and remove the temporary script. Authentication middleware, other application models, approval workflow, and frontend implementation have not started.
 
 ## Known issues
 
 - MongoDB connectivity was verified successfully using IPv4 (`family: 4`) in `backend/src/config/database.js`. The default IPv6 route previously failed TLS; this is a network-path limitation, not a model issue.
 - A populated MongoDB credential was found in the prior `.env.example` and replaced with a placeholder. Treat that credential as exposed and rotate it in Atlas; update the ignored `backend/.env` with the new value.
+- Login behavior has not been tested against Atlas data; the route tests used an in-memory User lookup stub. Manual database-backed verification remains.
+- The Atlas test-user script has not been executed. After login verification, remove the test account from Atlas and delete `backend/scripts/create-test-user.js`.
 - `npm install` reported two moderate dependency audit findings. Dependencies were not changed in response to the audit output.
 
 ## Last working checkpoint
 
-Backend foundation, IPv4 MongoDB connection, User model validation, password comparison, and JWT generation are implemented and checked. Login API and middleware remain unimplemented. No Git checkpoint or commit has been created.
+Backend foundation, IPv4 MongoDB connection, User model validation, authentication utilities, login API, and unrun Atlas test-user script are in place. Database-backed login verification and authentication middleware remain. No Git checkpoint or commit has been created.
