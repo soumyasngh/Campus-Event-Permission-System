@@ -31,14 +31,28 @@ Backend academic structure models
 - Added isolated Subject model tests for valid and required fields, name/code trimming, uppercase normalization, active default, Department reference, compound unique index, and timestamps. `npm test` passes all 36 authentication, authorization, and academic model tests without connecting to MongoDB.
 - Added the SubjectTeacherAssignment Mongoose model with required Subject, ClassSection, and User references, `isActive` defaulting to true, timestamps, and a unique compound index on subject and classSection. Department consistency and teacher-role checks remain for the future service layer.
 - Added isolated SubjectTeacherAssignment model tests for valid and required fields, all three references, active default, compound unique index, and timestamps. `npm test` passes all 44 authentication, authorization, and academic model tests without connecting to MongoDB.
+- Added the Student Mongoose model with required User and ClassSection references, required trimmed unique enrollment number, unique User reference, `isActive` defaulting to true, and timestamps. Department, student name, email, and role are obtained or validated through references and future service logic rather than duplicated here.
+- Added isolated Student model tests for valid and required fields, enrollment number trimming, unique indexes, both references, active default, and timestamps. `npm test` passes all 53 authentication, authorization, and academic model tests without connecting to MongoDB.
+- Added the Application Mongoose model for individual and team requests, with Student references for creator and participants, required event details, ordered start/end dates, finalized application type and status enums, `DRAFT` default status, optional rejection reason, and timestamps. `eventType` is a required trimmed string because no event-type taxonomy was established.
+- Added isolated Application model tests for individual and team documents, required fields, enum validation, default status, creator and participant references, date ordering, rejection reason, and timestamps. `npm test` passes all 65 authentication, authorization, academic model, and application tests without connecting to MongoDB.
+- Added `POST /api/applications`, protected by JWT authentication and `STUDENT` role authorization. Zod validation trims and validates event fields, date range, application type, and participant ObjectIds; strict request validation rejects client-supplied creator/status/decision fields.
+- Added application submission service logic that resolves the creator from the authenticated User ID, requires an active Student record, restricts individual applications to the creator, validates active team participants, adds the creator when omitted, and creates one application with status `PENDING_TG`.
+- Added isolated validation, service, and HTTP route tests for individual/team submissions, creator inclusion, participant validation and duplicates, event validation, client-controlled fields, authorization, and the response envelope. `npm test` passes all 76 tests without connecting to MongoDB. Controlled database integration testing remains pending.
+- Added `GET /api/applications/tg/pending`, protected by the existing authentication middleware and explicit `TEACHER_GUARDIAN` authorization. It finds the TG's active ClassSections, routes applications by each creator's Student ClassSection, filters to `PENDING_TG`, and returns safe application, creator, and participant summaries.
+- Added mocked service and HTTP route tests for assigned-section isolation, creator-based team routing, pending-status filtering, empty results, successful TG access, and rejection of unauthenticated, STUDENT, HOD, and ADMIN requests. The full `npm test` suite passes all 83 tests; no database records are created by these tests.
+- Updated the TG pending applications response to include each application's `status` field. The service projection includes `status`, and the response mapping test verifies `PENDING_TG`; filtering, routing, and authorization are unchanged.
+- Updated direct authentication and authorization rejection responses to include the standardized `errors: []` envelope required by the API response format.
+- Added `backend/scripts/seed-application-test-data.js`, a development-only idempotent seed script for the existing Test Student account and the minimum HOD, TG, Department, ClassSection, and Student data required by application submission. It refuses production mode, refuses databases other than `present-pass-new`, creates records through existing Mongoose models, and fails on conflicting existing data rather than overwriting it.
+- Ran the seed script twice against the configured `present-pass-new` database. The first run created both test Users, Department, ClassSection, and Student, and linked the existing Test Student User; the second run verified the same records already existed. The script verifies all relationships before reporting success.
+- Added `npm run seed:application-test-data` for running the development seed. The complete `npm test` suite passes all 76 tests after seeding.
 
 ## Current task
 
-The Department, ClassSection, Subject, and SubjectTeacherAssignment models are implemented and covered by isolated schema tests. Authentication and authorization middleware are also covered by tests. The test-user script for Atlas login verification remains unrun.
+The academic models, `POST /api/applications`, and `GET /api/applications/tg/pending` are implemented and covered by tests. Required development records are seeded and their links verified in `present-pass-new`. TG approval/rejection and HOD review remain unimplemented. Database-backed login verification remains pending.
 
 ## Next task
 
-If database-backed login verification is still needed, run the test-user script with a temporary `TEST_USER_PASSWORD`, verify login against Atlas, then delete the test account and remove the temporary script. Other application models, approval workflow, and frontend implementation have not started.
+Perform a controlled database integration test of the TG pending list using the seeded TG account. If database-backed login verification is still needed, run the test-user script with a temporary `TEST_USER_PASSWORD`, verify login against Atlas, then delete the test account and remove the temporary script. Approval workflow and frontend implementation have not started.
 
 ## Known issues
 
@@ -46,9 +60,10 @@ If database-backed login verification is still needed, run the test-user script 
 - A populated MongoDB credential was found in the prior `.env.example` and replaced with a placeholder. Treat that credential as exposed and rotate it in Atlas; update the ignored `backend/.env` with the new value.
 - Login behavior has not been tested against Atlas data; the route tests used an in-memory User lookup stub. Manual database-backed verification remains.
 - The Atlas test-user script has not been executed. After login verification, remove the test account from Atlas and delete `backend/scripts/create-test-user.js`.
+- Development seed data currently exists in the `present-pass-new` database: HOD and TG test Users, one APPTEST Department, one APPTEST Year 3 Section Z ClassSection, and one Student linked to the existing Test Student User. The seed script verifies references and refuses conflicting existing records.
 - Authentication middleware tests use an injected in-memory User model and do not create or modify MongoDB accounts.
 - `npm install` reported two moderate dependency audit findings. Dependencies were not changed in response to the audit output.
 
 ## Last working checkpoint
 
-Backend foundation, IPv4 MongoDB connection, User, Department, ClassSection, Subject, and SubjectTeacherAssignment models, authentication utilities, login API, authentication and role authorization middleware, and tests are in place. Database-backed login verification remains pending. No Git checkpoint or commit has been created.
+Backend foundation, IPv4 MongoDB connection, academic models, authentication utilities, login API, authentication and role authorization middleware, application submission and TG pending-list endpoints, and development seed script are in place and covered by tests. Seeded academic links were verified against `present-pass-new`; database-backed login verification and TG pending-list integration testing remain pending. No Git checkpoint or commit has been created.
