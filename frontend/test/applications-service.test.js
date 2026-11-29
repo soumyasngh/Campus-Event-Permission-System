@@ -3,6 +3,8 @@ import {
   createIndividualApplication,
   createIndividualDraft,
   createTeamApplication,
+  decideTgApplication,
+  fetchTgPendingApplications,
   fetchIndividualDraft,
   fetchMyApplications,
   searchStudents,
@@ -11,6 +13,29 @@ import {
 } from '../src/services/applications.js';
 
 describe('student application API service', () => {
+  it('requests the TG pending endpoint using the authenticated session token', async () => {
+    const applications = [{ applicationId: 'tg-app', status: 'PENDING_TG' }];
+    const client = { get: vi.fn().mockResolvedValue({ data: { success: true, data: { applications } } }) };
+    await expect(fetchTgPendingApplications('tg-token', client)).resolves.toEqual(applications);
+    expect(client.get).toHaveBeenCalledWith('/applications/tg/pending', {
+      headers: { Authorization: 'Bearer tg-token' },
+    });
+  });
+
+  it('sends approve and trimmed reject decisions to the TG decision API', async () => {
+    const client = { patch: vi.fn().mockResolvedValue({
+      data: { success: true, data: { application: { applicationId: 'tg-app', status: 'PENDING_HOD' } } },
+    }) };
+    await decideTgApplication('tg-token', 'tg-app', 'APPROVE', '', client);
+    expect(client.patch).toHaveBeenNthCalledWith(1, '/applications/tg-app/tg-decision', { decision: 'APPROVE' }, {
+      headers: { Authorization: 'Bearer tg-token' },
+    });
+    await decideTgApplication('tg-token', 'tg-app', 'REJECT', '  Missing permission letter  ', client);
+    expect(client.patch).toHaveBeenNthCalledWith(2, '/applications/tg-app/tg-decision', {
+      decision: 'REJECT', rejectionReason: 'Missing permission letter',
+    }, { headers: { Authorization: 'Bearer tg-token' } });
+  });
+
   it('requests the student tracking endpoint with the session Bearer token', async () => {
     const applications = [{ applicationId: 'app-1', status: 'DRAFT' }];
     const client = { get: vi.fn().mockResolvedValue({ data: { success: true, data: { applications } } }) };
