@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Student Individual Application Creation
+Student Search API
 
 ## Completed tasks
 
@@ -51,16 +51,18 @@ Student Individual Application Creation
 - Added `backend/scripts/seed-application-test-data.js`, a development-only idempotent seed script for the existing Test Student account and the minimum HOD, TG, Department, ClassSection, and Student data required by application submission. It refuses production mode, refuses databases other than `present-pass-new`, creates records through existing Mongoose models, and fails on conflicting existing data rather than overwriting it.
 - Ran the seed script twice against the configured `present-pass-new` database. The first run created both test Users, Department, ClassSection, and Student, and linked the existing Test Student User; the second run verified the same records already existed. The script verifies all relationships before reporting success.
 - Added `npm run seed:application-test-data` for running the development seed. The complete `npm test` suite passes all 76 tests after seeding.
+- Implemented persistent individual application drafts with authenticated Student endpoints to create, retrieve, update, and submit only the caller's own DRAFT. Partial details are permitted only while status is DRAFT; submission uses the existing submission validation and conditionally transitions to PENDING_TG. The Student form can save, restore, edit, and submit saved drafts, and the dashboard links to drafts. At completion of that task, the backend suite passed 122 tests and the frontend suite passed 29 tests with a successful production build; live database/browser verification was pending.
+- Implemented `GET /api/students/search?q=<search-term>` for authenticated STUDENT users with an active Student record. It trims and validates a 2–100 character query, escapes it before case-insensitive partial matching against student name or enrollment number, filters inactive Student records and inactive/non-STUDENT User accounts in MongoDB, and limits results to 10. The aggregation returns only Student ID, name, enrollment number, department name, academic year, and section; no name index was added because a normal index does not help the supported case-insensitive substring search. Student Search API tests cover validation, partial/case-insensitive name and enrollment matching, regex escaping, result limit, active-user/student filtering, safe projection, missing active requester, and authentication/role access. The full backend `npm test` suite passes all 129 tests. Live MongoDB/Postman verification remains pending.
 
 ## Current task
 
-**IMPLEMENTED:** Students can save, retrieve, update, and submit individual application drafts through authenticated `STUDENT` endpoints. Draft ownership is scoped to the active Student creator; partial values are allowed only while status is `DRAFT`, and submission reuses the existing application validation and transitions atomically to `PENDING_TG`. Existing direct application submission is unchanged, and a regression test confirms drafts do not appear in the TG pending queue. The frontend has Save as Draft, draft restoration/editing from the Student Dashboard, and submission of a saved draft. Backend `npm test` passes all 122 tests. Frontend `npm test` passes all 29 tests, and `npm run build` succeeds.
+**IMPLEMENTED:** `GET /api/students/search?q=<search-term>` requires authentication and the `STUDENT` role. It requires the caller's active Student record and returns up to 10 active students linked to active STUDENT users, matching name or enrollment number case-insensitively with partial matching. The response contains only Student ID, name, enrollment number, department name, academic year, and section. Backend tests cover query validation, matching, filtering, result limit, safe fields, and access control. Full backend `npm test` passes all 129 tests.
 
-**PENDING LIVE VERIFICATION:** Database-backed draft create/retrieve/update/submit requests and manual browser/Postman verification have not been performed. Unit and route tests use in-memory model/client stubs. Team applications and evidence uploads remain pending.
+**PENDING LIVE VERIFICATION:** MongoDB-backed search and manual Postman verification have not been performed. Automated service and route tests use in-memory stubs. Team application creation and evidence uploads remain pending.
 
 ## Next task
 
-Perform controlled database integration tests of student application submission, tracking, and draft lifecycle plus the TG/HOD pending lists and decisions using seeded accounts/data; verify login with known test credentials against the backend. Team application selection is pending a student lookup API; evidence uploads are pending backend upload support. Next frontend tasks can implement remaining role-specific screens. If database-backed login verification requires a new account, use a temporary `TEST_USER_PASSWORD`, then delete the test account and remove the temporary script. Subject-teacher notifications have not started.
+Perform controlled database integration tests of student search, application submission/tracking/drafts, and TG/HOD pending lists and decisions using seeded accounts/data; verify login with known test credentials against the backend. The Student Search API is ready to support future Team Application creation, which remains unimplemented. Evidence uploads are pending backend upload support. Next frontend tasks can implement remaining role-specific screens. If database-backed login verification requires a new account, use a temporary `TEST_USER_PASSWORD`, then delete the test account and remove the temporary script. Subject-teacher notifications have not started.
 
 ## Known issues
 
