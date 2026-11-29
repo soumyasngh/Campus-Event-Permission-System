@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test/authenticate.middleware.test.js && node test/authorize.middleware.test.js && node test/department.model.test.js && node test/class-section.model.test.js && node test/subject.model.test.js && node test/subject-teacher-assignment.model.test.js && node test/student.model.test.js && node test/application.model.test.js && node test/application-submission.test.js && node test/tg-pending-applications.test.js && node test/tg-decision.test.js && node test/hod-pending-applications.test.js && node test/hod-decision.test.js",
+    "test": "node test/authenticate.middleware.test.js && node test/authorize.middleware.test.js && node test/department.model.test.js && node test/class-section.model.test.js && node test/subject.model.test.js && node test/subject-teacher-assignment.model.test.js && node test/student.model.test.js && node test/application.model.test.js && node test/application-submission.test.js && node test/tg-pending-applications.test.js && node test/tg-decision.test.js && node test/hod-pending-applications.test.js && node test/hod-decision.test.js && node test/my-applications.test.js",
     "seed:application-test-data": "node scripts/seed-application-test-data.js",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js"
