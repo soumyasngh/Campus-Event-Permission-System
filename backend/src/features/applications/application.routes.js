@@ -6,6 +6,7 @@ import { validateApplicationSubmission } from './application.validation.js';
 import getTgPendingApplicationsController from './tg-pending.controller.js';
 import tgDecisionController from './tg-decision.controller.js';
 import { validateTgDecision } from './tg-decision.validation.js';
+import getHodPendingApplicationsController from './hod-pending.controller.js';
 
 const createApplicationRouter = ({
   authenticationMiddleware = authenticate,
@@ -14,8 +15,17 @@ const createApplicationRouter = ({
   controller = submitApplicationController,
   pendingApplicationsController = getTgPendingApplicationsController,
   tgDecisionApplicationController = tgDecisionController,
+  hodAuthorizationMiddleware = authorize('HOD'),
+  hodPendingApplicationsController = getHodPendingApplicationsController,
 } = {}) => {
   const router = Router();
+
+  router.get(
+    '/hod/pending',
+    authenticationMiddleware,
+    hodAuthorizationMiddleware,
+    hodPendingApplicationsController
+  );
 
   router.get(
     '/tg/pending',

@@ -41,6 +41,7 @@ Backend academic structure models
 - Added `GET /api/applications/tg/pending`, protected by the existing authentication middleware and explicit `TEACHER_GUARDIAN` authorization. It finds the TG's active ClassSections, routes applications by each creator's Student ClassSection, filters to `PENDING_TG`, and returns safe application, creator, and participant summaries.
 - Added mocked service and HTTP route tests for assigned-section isolation, creator-based team routing, pending-status filtering, empty results, successful TG access, and rejection of unauthenticated, STUDENT, HOD, and ADMIN requests. The full `npm test` suite passes all 83 tests; no database records are created by these tests.
 - Updated the TG pending applications response to include each application's `status` field. The service projection includes `status`, and the response mapping test verifies `PENDING_TG`; filtering, routing, and authorization are unchanged.
+- Implemented `GET /api/applications/hod/pending`. It requires authentication and the `HOD` role, resolves the caller's active Department through its `hod` reference, and lists only `PENDING_HOD` applications whose creator's active Student/ClassSection belongs to that department. Responses include event details and safe creator/participant summaries; team applications follow the creator's department. Mocked service and HTTP tests cover department isolation, status filtering, team participant details, sensitive-field exclusion, authentication/authorization, and an HOD without an active department. Pending verification: real MongoDB integration and Postman/manual request.
 - Added `PATCH /api/applications/:applicationId/tg-decision`, restricted to authenticated `TEACHER_GUARDIAN` users. The service routes by the creator's active Student record in the TG's active ClassSections and uses a conditional update to transition only `PENDING_TG` applications to `PENDING_HOD` or `REJECTED`. Rejection reasons are validated and stored; previously stored reasons are cleared on approval.
 - Added TG decision tests for approval/rejection, atomic repeated-decision handling, ownership and team creator routing, request validation, malformed JSON, and authentication/role restrictions. The complete `npm test` suite passes all 94 tests; `git diff --check` passes. Tests use mocks and do not create MongoDB records.
 - Updated direct authentication and authorization rejection responses to include the standardized `errors: []` envelope required by the API response format.
@@ -50,11 +51,11 @@ Backend academic structure models
 
 ## Current task
 
-The academic models, `POST /api/applications`, and `GET /api/applications/tg/pending` are implemented and covered by tests. Required development records are seeded and their links verified in `present-pass-new`. TG approval/rejection and HOD review remain unimplemented. Database-backed login verification remains pending.
+The academic models, `POST /api/applications`, `GET /api/applications/tg/pending`, and `GET /api/applications/hod/pending` are implemented and covered by mocked tests. The HOD endpoint's complete test suite passes 99 tests, and syntax checks plus `git diff --check` pass. Required development records are seeded and their links verified in `present-pass-new`. TG approval/rejection and HOD pending-list behavior have not been tested against a live database; database-backed login verification also remains pending.
 
 ## Next task
 
-Perform a controlled database integration test of the TG pending list using the seeded TG account. If database-backed login verification is still needed, run the test-user script with a temporary `TEST_USER_PASSWORD`, verify login against Atlas, then delete the test account and remove the temporary script. Approval workflow and frontend implementation have not started.
+Perform controlled database integration tests of the TG and HOD pending lists using seeded accounts/data. If database-backed login verification is still needed, run the test-user script with a temporary `TEST_USER_PASSWORD`, verify login against Atlas, then delete the test account and remove the temporary script. HOD decisions and frontend implementation have not started.
 
 ## Known issues
 
