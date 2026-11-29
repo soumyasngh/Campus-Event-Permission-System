@@ -5,7 +5,9 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import {
   createIndividualApplication,
   createIndividualDraft,
+  createTeamApplication,
   fetchIndividualDraft,
+  searchStudents,
   submitIndividualDraft,
   updateIndividualDraft,
 } from '../../services/applications.js';
@@ -31,8 +33,8 @@ const fields = [
   { name: 'endDate', label: 'End date', type: 'date' },
 ];
 
-function NewIndividualApplicationPage() {
-  const { session } = useAuth();
+function NewIndividualApplicationPage({ teamMode = false }) {
+  const { session, user } = useAuth();
   const navigate = useNavigate();
   const { applicationId } = useParams();
   const [form, setForm] = useState(initialForm);
@@ -42,8 +44,15 @@ function NewIndividualApplicationPage() {
   const [busyAction, setBusyAction] = useState('');
   const [isLoadingDraft, setIsLoadingDraft] = useState(Boolean(applicationId));
   const [draftLoadError, setDraftLoadError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [selectedParticipants, setSelectedParticipants] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState('');
   const busyRef = useRef(false);
-  const hasFormData = Object.values(form).some((value) => value.trim());
+  const searchVersionRef = useRef(0);
+  const hasFormData = Object.values(form).some((value) => value.trim()) || selectedParticipants.length > 0;
 
   const loadDraft = async () => {
     if (!applicationId) return;
@@ -78,6 +87,54 @@ function NewIndividualApplicationPage() {
     setApiError('');
   };
 
+  const handleSearchQueryChange = (event) => {
+    searchVersionRef.current += 1;
+    setSearchQuery(event.target.value);
+    setSearchResults([]);
+    setHasSearched(false);
+    setIsSearching(false);
+    setSearchError('');
+  };
+
+  const handleTeamSearch = async () => {
+    const query = searchQuery.trim();
+    if (query.length < 2) {
+      setSearchResults([]);
+      setSearchError('Enter at least 2 characters to search.');
+      return;
+    }
+    const version = ++searchVersionRef.current;
+    setIsSearching(true);
+    setSearchError('');
+    try {
+      const results = await searchStudents(session.token, query);
+      if (version === searchVersionRef.current) {
+        setSearchResults(results);
+        setHasSearched(true);
+      }
+    } catch (error) {
+      if (version === searchVersionRef.current) {
+        setSearchError(error.response?.data?.message || (error.response
+          ? 'We could not search for students. Please try again.'
+          : 'Unable to reach the server. Check your connection and try again.'));
+      }
+    } finally {
+      if (version === searchVersionRef.current) setIsSearching(false);
+    }
+  };
+
+  const handleAddParticipant = (student) => {
+    setSelectedParticipants((current) => (
+      current.some((selected) => selected.studentId === student.studentId)
+        ? current
+        : [...current, student]
+    ));
+  };
+
+  const handleRemoveParticipant = (studentId) => {
+    setSelectedParticipants((current) => current.filter((student) => student.studentId !== studentId));
+  };
+
   const handleCancel = () => {
     if (hasFormData && !window.confirm('Leave this form without saving your latest changes?')) return;
     navigate('/student');
@@ -99,6 +156,12 @@ function NewIndividualApplicationPage() {
       if (applicationId) {
         await updateIndividualDraft(session.token, applicationId, form);
         await submitIndividualDraft(session.token, applicationId);
+      } else if (teamMode) {
+        await createTeamApplication(
+          session.token,
+          form,
+          selectedParticipants.map(({ studentId }) => studentId),
+        );
       } else {
         await createIndividualApplication(session.token, form);
       }
@@ -154,9 +217,15 @@ function NewIndividualApplicationPage() {
           ← Back to dashboard
         </button>
         <header className="mb-7">
-          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-blue-700">Individual application</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-blue-700">
+            {teamMode ? 'Team application' : 'Individual application'}
+          </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">Request event permission</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-600">Provide the event details below. Your request will be sent to your Teacher Guardian for review.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            {teamMode
+              ? 'Add active student participants and provide the shared event details. Your request will be sent to your Teacher Guardian for review.'
+              : 'Provide the event details below. Your request will be sent to your Teacher Guardian for review.'}
+          </p>
         </header>
 
         {draftLoadError ? (
@@ -167,6 +236,87 @@ function NewIndividualApplicationPage() {
         ) : isLoadingDraft ? (
           <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-600" role="status">Loading your saved draft…</div>
         ) : <form className="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8" onSubmit={handleSubmit} noValidate>
+          {teamMode && (
+            <section aria-labelledby="team-members-heading" className="space-y-5 border-b border-slate-200 pb-6">
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900" id="team-members-heading">Team members</h2>
+                <p className="mt-1 text-sm text-slate-600">You are included as the application creator. Search to add other active students.</p>
+              </div>
+
+              <ul aria-label="Selected team members" className="space-y-2">
+                <li className="flex items-center justify-between rounded-lg bg-blue-50 px-4 py-3 text-sm">
+                  <span className="font-medium text-slate-900">{user?.name || 'You'} <span className="font-normal text-slate-600">(creator)</span></span>
+                </li>
+                {selectedParticipants.map((student) => (
+                  <li className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3" key={student.studentId}>
+                    <span className="text-sm text-slate-800">
+                      <span className="font-medium">{student.name}</span>
+                      <span className="block text-slate-600">{student.enrollmentNumber} · {student.departmentName || 'Department unavailable'} · Year {student.academicYear ?? '—'} · Section {student.section || '—'}</span>
+                    </span>
+                    <button className="text-sm font-semibold text-rose-700 hover:text-rose-900" onClick={() => handleRemoveParticipant(student.studentId)} type="button">
+                      Remove {student.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <label className="sr-only" htmlFor="student-search">Search students by name or enrollment number</label>
+                <input
+                  autoComplete="off"
+                  className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3.5 py-3 text-slate-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
+                  id="student-search"
+                  onChange={handleSearchQueryChange}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      handleTeamSearch();
+                    }
+                  }}
+                  placeholder="Name or enrollment number"
+                  type="search"
+                  value={searchQuery}
+                />
+                <button
+                  className="rounded-lg border border-blue-200 px-5 py-3 text-sm font-semibold text-blue-800 hover:bg-blue-50 disabled:opacity-60"
+                  disabled={isSearching}
+                  onClick={handleTeamSearch}
+                  type="button"
+                >
+                  {isSearching ? 'Searching…' : 'Search students'}
+                </button>
+              </div>
+              {searchError && <p className="text-sm text-rose-700" role="alert">{searchError}</p>}
+              {isSearching && <p className="text-sm text-slate-600" role="status">Searching active students…</p>}
+              {!isSearching && hasSearched && searchResults.length === 0 && !searchError && (
+                <p className="text-sm text-slate-600">No active students matched this search.</p>
+              )}
+              {searchResults.length > 0 && (
+                <ul aria-label="Student search results" className="max-h-72 space-y-2 overflow-y-auto">
+                  {searchResults.map((student) => {
+                    const isSelected = selectedParticipants.some((selected) => selected.studentId === student.studentId);
+                    return (
+                      <li className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3" key={student.studentId}>
+                        <span className="text-sm text-slate-800">
+                          <span className="font-medium">{student.name}</span>
+                          <span className="block text-slate-600">{student.enrollmentNumber} · {student.departmentName || 'Department unavailable'} · Year {student.academicYear ?? '—'} · Section {student.section || '—'}</span>
+                        </span>
+                        <button
+                          className="rounded-md bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+                          disabled={isSelected}
+                          onClick={() => handleAddParticipant(student)}
+                          type="button"
+                        >
+                          {isSelected ? 'Added' : `Add ${student.name}`}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          )}
+
           <div className="grid gap-5 sm:grid-cols-2">
             {fields.map(({ name, label, type }) => (
               <div key={name}>
@@ -229,14 +379,14 @@ function NewIndividualApplicationPage() {
             >
               Cancel
             </button>
-            <button
+            {!teamMode && <button
               className="rounded-lg border border-blue-200 px-5 py-3 text-sm font-semibold text-blue-800 transition hover:bg-blue-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100 disabled:opacity-60"
               disabled={isBusy}
               onClick={handleSaveDraft}
               type="button"
             >
               {busyAction === 'saving' ? 'Saving…' : 'Save as Draft'}
-            </button>
+            </button>}
             <button
               className="rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 disabled:cursor-not-allowed disabled:bg-blue-400"
               disabled={isBusy}

@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createIndividualApplication,
   createIndividualDraft,
+  createTeamApplication,
   fetchIndividualDraft,
   fetchMyApplications,
+  searchStudents,
   submitIndividualDraft,
   updateIndividualDraft,
 } from '../src/services/applications.js';
@@ -52,6 +54,39 @@ describe('student application API service', () => {
       purpose: 'Present work',
       description: 'optional notes',
     }, { headers: { Authorization: 'Bearer jwt-token' } });
+  });
+
+  it('posts a team application with selected Student IDs and unique participants', async () => {
+    const client = { post: vi.fn().mockResolvedValue({
+      data: { success: true, data: { applicationId: 'team-app-1', status: 'PENDING_TG' } },
+    }) };
+    const fields = {
+      eventName: '  Forum ', eventType: ' Conference ', organizer: ' College ', eventLocation: ' Hall ',
+      startDate: '2027-04-12', endDate: '2027-04-14', purpose: ' Present work ', description: '  Team poster  ',
+    };
+    await expect(createTeamApplication('jwt-token', fields, ['student-id-1', 'student-id-1', 'student-id-2'], client))
+      .resolves.toEqual({ applicationId: 'team-app-1', status: 'PENDING_TG' });
+    expect(client.post).toHaveBeenCalledWith('/applications', {
+      applicationType: 'TEAM',
+      participants: ['student-id-1', 'student-id-2'],
+      eventName: 'Forum',
+      eventType: 'Conference',
+      organizer: 'College',
+      eventLocation: 'Hall',
+      startDate: '2027-04-12',
+      endDate: '2027-04-14',
+      purpose: 'Present work',
+      description: 'Team poster',
+    }, { headers: { Authorization: 'Bearer jwt-token' } });
+  });
+
+  it('uses the authenticated student search endpoint with a trimmed, encoded query', async () => {
+    const students = [{ studentId: 'student-id-1', name: 'A & B' }];
+    const client = { get: vi.fn().mockResolvedValue({ data: { success: true, data: { students } } }) };
+    await expect(searchStudents('jwt-token', '  A & B  ', client)).resolves.toEqual(students);
+    expect(client.get).toHaveBeenCalledWith('/students/search?q=A%20%26%20B', {
+      headers: { Authorization: 'Bearer jwt-token' },
+    });
   });
 
   it('creates, retrieves, updates, and submits drafts through the draft API', async () => {

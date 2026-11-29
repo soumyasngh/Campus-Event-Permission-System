@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Student Search API
+Student Team Application Creation
 
 ## Completed tasks
 
@@ -53,16 +53,17 @@ Student Search API
 - Added `npm run seed:application-test-data` for running the development seed. The complete `npm test` suite passes all 76 tests after seeding.
 - Implemented persistent individual application drafts with authenticated Student endpoints to create, retrieve, update, and submit only the caller's own DRAFT. Partial details are permitted only while status is DRAFT; submission uses the existing submission validation and conditionally transitions to PENDING_TG. The Student form can save, restore, edit, and submit saved drafts, and the dashboard links to drafts. At completion of that task, the backend suite passed 122 tests and the frontend suite passed 29 tests with a successful production build; live database/browser verification was pending.
 - Implemented `GET /api/students/search?q=<search-term>` for authenticated STUDENT users with an active Student record. It trims and validates a 2–100 character query, escapes it before case-insensitive partial matching against student name or enrollment number, filters inactive Student records and inactive/non-STUDENT User accounts in MongoDB, and limits results to 10. The aggregation returns only Student ID, name, enrollment number, department name, academic year, and section; no name index was added because a normal index does not help the supported case-insensitive substring search. Student Search API tests cover validation, partial/case-insensitive name and enrollment matching, regex escaping, result limit, active-user/student filtering, safe projection, missing active requester, and authentication/role access. The full backend `npm test` suite passes all 129 tests. Live MongoDB/Postman verification remains pending.
+- Implemented Student Team Application creation in the frontend. Students choose Individual or Team after selecting New Application; Team mode searches active students through `GET /api/students/search`, displays academic details, keeps selected students while search results change, and supports removing participants and preventing duplicate selection. Team requests use the existing `POST /api/applications` contract with `applicationType: TEAM` and selected Student IDs; the existing backend service adds the authenticated creator and deduplicates participants. The Team form reuses event fields and validation and does not offer draft saving because team drafts are unsupported. Frontend tests verify search integration, selection/removal, duplicate prevention, creator display, request contract, loading/errors, and dashboard return/refresh. All 34 frontend tests pass and the production build succeeds. Live database/browser verification remains pending.
 
 ## Current task
 
-**IMPLEMENTED:** `GET /api/students/search?q=<search-term>` requires authentication and the `STUDENT` role. It requires the caller's active Student record and returns up to 10 active students linked to active STUDENT users, matching name or enrollment number case-insensitively with partial matching. The response contains only Student ID, name, enrollment number, department name, academic year, and section. Backend tests cover query validation, matching, filtering, result limit, safe fields, and access control. Full backend `npm test` passes all 129 tests.
+**IMPLEMENTED:** The Student application flow now offers Individual and Team choices. Team mode searches through the existing Student Search API, shows name/enrollment/department/year/section, retains selected students between searches, and supports removal and duplicate prevention. Submission uses `POST /api/applications` with the existing event fields, `applicationType: TEAM`, selected Student document IDs in `participants`, and Bearer authentication. The existing backend submission service includes the creator as a participant. Team Drafts are not supported or presented; Individual Applications and their Drafts remain available. No backend files were changed. All 34 frontend tests pass and `npm run build` succeeds.
 
-**PENDING LIVE VERIFICATION:** MongoDB-backed search and manual Postman verification have not been performed. Automated service and route tests use in-memory stubs. Team application creation and evidence uploads remain pending.
+**PENDING LIVE VERIFICATION:** Live student-search/application API requests and manual browser verification with database-backed students have not been performed. Automated frontend tests use mocked API responses. Evidence uploads remain pending.
 
 ## Next task
 
-Perform controlled database integration tests of student search, application submission/tracking/drafts, and TG/HOD pending lists and decisions using seeded accounts/data; verify login with known test credentials against the backend. The Student Search API is ready to support future Team Application creation, which remains unimplemented. Evidence uploads are pending backend upload support. Next frontend tasks can implement remaining role-specific screens. If database-backed login verification requires a new account, use a temporary `TEST_USER_PASSWORD`, then delete the test account and remove the temporary script. Subject-teacher notifications have not started.
+Perform controlled database/browser verification of Team Application search and submission along with student application submission/tracking/drafts and TG/HOD workflows using seeded accounts/data. Evidence uploads remain pending backend upload support. Next frontend tasks can implement remaining role-specific screens. If database-backed login verification requires a new account, use a temporary `TEST_USER_PASSWORD`, then delete the test account and remove the temporary script. Subject-teacher notifications have not started.
 
 ## Known issues
 
