@@ -4,6 +4,8 @@ import authorize from '../auth/authorize.middleware.js';
 import submitApplicationController, { createApplicationController } from './application.controller.js';
 import { validateApplicationSubmission } from './application.validation.js';
 import getTgPendingApplicationsController from './tg-pending.controller.js';
+import tgDecisionController from './tg-decision.controller.js';
+import { validateTgDecision } from './tg-decision.validation.js';
 
 const createApplicationRouter = ({
   authenticationMiddleware = authenticate,
@@ -11,6 +13,7 @@ const createApplicationRouter = ({
   tgAuthorizationMiddleware = authorize('TEACHER_GUARDIAN'),
   controller = submitApplicationController,
   pendingApplicationsController = getTgPendingApplicationsController,
+  tgDecisionApplicationController = tgDecisionController,
 } = {}) => {
   const router = Router();
 
@@ -19,6 +22,14 @@ const createApplicationRouter = ({
     authenticationMiddleware,
     tgAuthorizationMiddleware,
     pendingApplicationsController
+  );
+
+  router.patch(
+    '/:applicationId/tg-decision',
+    authenticationMiddleware,
+    tgAuthorizationMiddleware,
+    validateTgDecision,
+    tgDecisionApplicationController
   );
 
   router.post(
