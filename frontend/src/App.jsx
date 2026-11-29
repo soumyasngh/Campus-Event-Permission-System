@@ -5,18 +5,31 @@ import TeacherGuardianPage from './pages/TeacherGuardian/TeacherGuardianPage.jsx
 import HodPage from './pages/HOD/HodPage.jsx';
 import SubjectTeacherPage from './pages/SubjectTeacher/SubjectTeacherPage.jsx';
 import AdminPage from './pages/Admin/AdminPage.jsx';
+import ProtectedRoute from './routes/ProtectedRoute.jsx';
+import { useAuth } from './context/AuthContext.jsx';
+import { getUnknownRouteRedirect, getRoleRoute } from './utils/roleRoutes.js';
+
+function RoleOrLoginRedirect() {
+  const { session } = useAuth();
+  return <Navigate to={getUnknownRouteRedirect(session)} replace />;
+}
+
+function LandingRedirect() {
+  const { session } = useAuth();
+  return <Navigate to={getRoleRoute(session?.user?.role) ?? '/login'} replace />;
+}
 
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/" element={<LandingRedirect />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/student" element={<StudentPage />} />
-      <Route path="/teacher-guardian" element={<TeacherGuardianPage />} />
-      <Route path="/hod" element={<HodPage />} />
-      <Route path="/subject-teacher" element={<SubjectTeacherPage />} />
-      <Route path="/admin" element={<AdminPage />} />
-      <Route path="*" element={<main className="page-shell"><h1>Page not found</h1></main>} />
+      <Route path="/student" element={<ProtectedRoute allowedRole="STUDENT"><StudentPage /></ProtectedRoute>} />
+      <Route path="/teacher-guardian" element={<ProtectedRoute allowedRole="TEACHER_GUARDIAN"><TeacherGuardianPage /></ProtectedRoute>} />
+      <Route path="/hod" element={<ProtectedRoute allowedRole="HOD"><HodPage /></ProtectedRoute>} />
+      <Route path="/subject-teacher" element={<ProtectedRoute allowedRole="SUBJECT_TEACHER"><SubjectTeacherPage /></ProtectedRoute>} />
+      <Route path="/admin" element={<ProtectedRoute allowedRole="ADMIN"><AdminPage /></ProtectedRoute>} />
+      <Route path="*" element={<RoleOrLoginRedirect />} />
     </Routes>
   );
 }

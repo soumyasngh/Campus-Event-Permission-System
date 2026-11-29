@@ -1,19 +1,20 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { getRoleRoute } from '../../utils/roleRoutes.js';
+import { getLoginRedirect, getRoleRoute } from '../../utils/roleRoutes.js';
 import { validateLoginCredentials } from '../../utils/loginValidation.js';
 
 function LoginPage() {
-  const { user, login } = useAuth();
+  const { session, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const existingRoleRoute = getRoleRoute(user?.role);
+  const existingRoleRoute = getLoginRedirect(session);
   if (existingRoleRoute) return <Navigate to={existingRoleRoute} replace />;
 
   const handleSubmit = async (event) => {
@@ -34,7 +35,11 @@ function LoginPage() {
         setErrorMessage('Your account has an unsupported role. Contact your administrator.');
         return;
       }
-      navigate(destination, { replace: true });
+      const attempted = location.state?.from;
+      const redirectTo = attempted?.pathname === destination
+        ? `${attempted.pathname}${attempted.search ?? ''}${attempted.hash ?? ''}`
+        : destination;
+      navigate(redirectTo, { replace: true });
     } catch (error) {
       const status = error.response?.status;
       const serverMessage = error.response?.data?.message;
