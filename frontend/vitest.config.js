@@ -1,0 +1,12 @@
+import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  test: {
+    environment: 'jsdom',
+    include: ['test/student-dashboard.test.jsx', 'test/applications-service.test.js'],
+    clearMocks: true,
+    restoreMocks: true,
+  },
+});

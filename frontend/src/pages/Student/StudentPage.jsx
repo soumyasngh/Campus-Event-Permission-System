@@ -1,7 +1,7 @@
-import RolePlaceholderLayout from '../../layouts/RolePlaceholderLayout.jsx';
+import StudentDashboard from './StudentDashboard.jsx';
 
 function StudentPage() {
-  return <RolePlaceholderLayout roleTitle="Student" />;
+  return <StudentDashboard />;
 }
 
 export default StudentPage;
