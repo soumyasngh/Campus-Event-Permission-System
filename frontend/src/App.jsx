@@ -34,6 +34,7 @@ function App() {
       <Route path="/teacher-guardian" element={<ProtectedRoute allowedRole="TEACHER_GUARDIAN"><TeacherGuardianPage /></ProtectedRoute>} />
       <Route path="/teacher-guardian/pending" element={<ProtectedRoute allowedRole="TEACHER_GUARDIAN"><TeacherGuardianPage /></ProtectedRoute>} />
       <Route path="/hod" element={<ProtectedRoute allowedRole="HOD"><HodPage /></ProtectedRoute>} />
+      <Route path="/hod/pending" element={<ProtectedRoute allowedRole="HOD"><HodPage /></ProtectedRoute>} />
       <Route path="/subject-teacher" element={<ProtectedRoute allowedRole="SUBJECT_TEACHER"><SubjectTeacherPage /></ProtectedRoute>} />
       <Route path="/admin" element={<ProtectedRoute allowedRole="ADMIN"><AdminPage /></ProtectedRoute>} />
       <Route path="*" element={<RoleOrLoginRedirect />} />

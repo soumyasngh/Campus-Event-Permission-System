@@ -3,7 +3,9 @@ import {
   createIndividualApplication,
   createIndividualDraft,
   createTeamApplication,
+  decideHodApplication,
   decideTgApplication,
+  fetchHodPendingApplications,
   fetchTgPendingApplications,
   fetchIndividualDraft,
   fetchMyApplications,
@@ -12,7 +14,7 @@ import {
   updateIndividualDraft,
 } from '../src/services/applications.js';
 
-describe('student application API service', () => {
+describe('application API services', () => {
   it('requests the TG pending endpoint using the authenticated session token', async () => {
     const applications = [{ applicationId: 'tg-app', status: 'PENDING_TG' }];
     const client = { get: vi.fn().mockResolvedValue({ data: { success: true, data: { applications } } }) };
@@ -34,6 +36,26 @@ describe('student application API service', () => {
     expect(client.patch).toHaveBeenNthCalledWith(2, '/applications/tg-app/tg-decision', {
       decision: 'REJECT', rejectionReason: 'Missing permission letter',
     }, { headers: { Authorization: 'Bearer tg-token' } });
+  });
+
+  it('requests HOD pending applications and sends HOD decisions using the existing contracts', async () => {
+    const applications = [{ applicationId: 'hod-app', status: 'PENDING_HOD' }];
+    const client = {
+      get: vi.fn().mockResolvedValue({ data: { success: true, data: { applications } } }),
+      patch: vi.fn().mockResolvedValue({ data: { success: true, data: { application: { applicationId: 'hod-app', status: 'APPROVED' } } } }),
+    };
+    await expect(fetchHodPendingApplications('hod-token', client)).resolves.toEqual(applications);
+    expect(client.get).toHaveBeenCalledWith('/applications/hod/pending', {
+      headers: { Authorization: 'Bearer hod-token' },
+    });
+    await decideHodApplication('hod-token', 'hod-app', 'APPROVE', '', client);
+    expect(client.patch).toHaveBeenNthCalledWith(1, '/applications/hod-app/hod-decision', { decision: 'APPROVE' }, {
+      headers: { Authorization: 'Bearer hod-token' },
+    });
+    await decideHodApplication('hod-token', 'hod-app', 'REJECT', '  Not approved by department  ', client);
+    expect(client.patch).toHaveBeenNthCalledWith(2, '/applications/hod-app/hod-decision', {
+      decision: 'REJECT', rejectionReason: 'Not approved by department',
+    }, { headers: { Authorization: 'Bearer hod-token' } });
   });
 
   it('requests the student tracking endpoint with the session Bearer token', async () => {

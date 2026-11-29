@@ -36,6 +36,31 @@ export const decideTgApplication = async (token, applicationId, decision, reject
   return application;
 };
 
+export const fetchHodPendingApplications = async (token, client = api) => {
+  const response = await client.get('/applications/hod/pending', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const applications = response.data?.data?.applications;
+  if (!response.data?.success || !Array.isArray(applications)) {
+    throw new Error('The server returned an invalid pending applications response.');
+  }
+  return applications;
+};
+
+export const decideHodApplication = async (token, applicationId, decision, rejectionReason, client = api) => {
+  const body = decision === 'REJECT'
+    ? { decision, rejectionReason: rejectionReason.trim() }
+    : { decision };
+  const response = await client.patch(`/applications/${applicationId}/hod-decision`, body, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const application = response.data?.data?.application;
+  if (!response.data?.success || !application) {
+    throw new Error('The server returned an invalid application decision response.');
+  }
+  return application;
+};
+
 export const createIndividualApplication = async (token, applicationData, client = api) => {
   const payload = {
     applicationType: 'INDIVIDUAL',

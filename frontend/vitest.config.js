@@ -8,6 +8,7 @@ export default defineConfig({
     include: [
       'test/student-dashboard.test.jsx',
       'test/tg-dashboard.test.jsx',
+      'test/hod-dashboard.test.jsx',
       'test/applications-service.test.js',
       'test/individual-application.test.jsx',
     ],
