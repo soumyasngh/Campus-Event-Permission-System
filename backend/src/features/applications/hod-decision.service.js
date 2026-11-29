@@ -1,7 +1,9 @@
+import mongoose from 'mongoose';
 import Application from '../../models/application.model.js';
 import ClassSection from '../../models/class-section.model.js';
 import Department from '../../models/department.model.js';
 import Student from '../../models/student.model.js';
+import createSubjectTeacherNotifications from '../subject-teacher/notification-creation.service.js';
 
 const httpError = (message, status) => {
   const error = new Error(message);
@@ -11,6 +13,14 @@ const httpError = (message, status) => {
 };
 
 const idString = (id) => id?.toString?.() ?? String(id);
+const runMongooseTransaction = async (operation) => {
+  const session = await mongoose.startSession();
+  try {
+    return await session.withTransaction(() => operation(session));
+  } finally {
+    await session.endSession();
+  }
+};
 
 const toApplicationResponse = (application) => ({
   applicationId: idString(application._id),
@@ -34,6 +44,8 @@ const createHodDecisionService = ({
   classSectionModel = ClassSection,
   studentModel = Student,
   applicationModel = Application,
+  notificationService = createSubjectTeacherNotifications,
+  transactionRunner = runMongooseTransaction,
 } = {}) => async ({ hodUserId, applicationId, decision, rejectionReason }) => {
   const department = await departmentModel
     .findOne({ hod: hodUserId, isActive: true })
@@ -59,11 +71,34 @@ const createHodDecisionService = ({
     ? { $set: { status: 'APPROVED' }, $unset: { rejectionReason: 1 } }
     : { $set: { status: 'REJECTED', rejectionReason: rejectionReason.trim() } };
 
-  const updated = await applicationModel.findOneAndUpdate(
-    { _id: applicationId, createdBy: { $in: creatorIds }, status: 'PENDING_HOD' },
-    update,
-    { new: true, runValidators: true },
-  ).select('status rejectionReason applicationType eventName eventType organizer eventLocation startDate endDate purpose description createdAt updatedAt');
+  let updated = null;
+  const updateApplication = async (session) => {
+    let updateQuery = applicationModel.findOneAndUpdate(
+      { _id: applicationId, createdBy: { $in: creatorIds }, status: 'PENDING_HOD' },
+      update,
+      { new: true, runValidators: true, ...(session ? { session } : {}) },
+    );
+    if (session) updateQuery = updateQuery.session(session);
+    updated = await updateQuery
+      .select('status rejectionReason applicationType eventName eventType organizer eventLocation startDate endDate purpose description createdAt updatedAt createdBy');
+
+    return updated;
+  };
+
+  if (decision === 'APPROVE') {
+    await transactionRunner(async (session) => {
+      updated = await updateApplication(session);
+      if (!updated) return;
+      await notificationService({
+        applicationId: updated._id,
+        creatorStudentId: updated.createdBy,
+        departmentId: department._id,
+        session,
+      });
+    });
+  } else {
+    updated = await updateApplication(null);
+  }
 
   if (updated) return toApplicationResponse(updated);
 

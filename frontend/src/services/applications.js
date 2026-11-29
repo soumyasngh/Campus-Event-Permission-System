@@ -61,6 +61,39 @@ export const decideHodApplication = async (token, applicationId, decision, rejec
   return application;
 };
 
+export const fetchSubjectTeacherNotifications = async (token, client = api) => {
+  const response = await client.get('/subject-teacher/notifications', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const notifications = response.data?.data?.notifications;
+  if (!response.data?.success || !Array.isArray(notifications)) {
+    throw new Error('The server returned an invalid notification response.');
+  }
+  return notifications;
+};
+
+export const fetchSubjectTeacherApplication = async (token, applicationId, client = api) => {
+  const response = await client.get(`/subject-teacher/applications/${applicationId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const details = response.data?.data;
+  if (!response.data?.success || !details?.application || !details?.notification) {
+    throw new Error('The server returned an invalid application details response.');
+  }
+  return details;
+};
+
+export const markAttendanceConsidered = async (token, applicationId, client = api) => {
+  const response = await client.patch(`/subject-teacher/applications/${applicationId}/attendance-considered`, {}, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const result = response.data?.data;
+  if (!response.data?.success || !result?.attendanceConsidered) {
+    throw new Error('The server returned an invalid attendance response.');
+  }
+  return result;
+};
+
 export const createIndividualApplication = async (token, applicationData, client = api) => {
   const payload = {
     applicationType: 'INDIVIDUAL',

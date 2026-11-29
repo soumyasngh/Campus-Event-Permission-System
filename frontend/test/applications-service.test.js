@@ -3,6 +3,9 @@ import {
   createIndividualApplication,
   createIndividualDraft,
   createTeamApplication,
+  fetchSubjectTeacherApplication,
+  fetchSubjectTeacherNotifications,
+  markAttendanceConsidered,
   decideHodApplication,
   decideTgApplication,
   fetchHodPendingApplications,
@@ -15,6 +18,33 @@ import {
 } from '../src/services/applications.js';
 
 describe('application API services', () => {
+  it('fetches Subject Teacher notifications and full application details', async () => {
+    const notifications = [{ notificationId: 'notice-1', application: { applicationId: 'approved-1' } }];
+    const details = { application: { applicationId: 'approved-1' }, notification: { notificationId: 'notice-1' }, attendanceRecords: [] };
+    const client = {
+      get: vi.fn()
+        .mockResolvedValueOnce({ data: { success: true, data: { notifications } } })
+        .mockResolvedValueOnce({ data: { success: true, data: details } }),
+    };
+    await expect(fetchSubjectTeacherNotifications('subject-teacher-token', client)).resolves.toEqual(notifications);
+    await expect(fetchSubjectTeacherApplication('subject-teacher-token', 'approved-1', client)).resolves.toEqual(details);
+    expect(client.get).toHaveBeenNthCalledWith(1, '/subject-teacher/notifications', {
+      headers: { Authorization: 'Bearer subject-teacher-token' },
+    });
+    expect(client.get).toHaveBeenNthCalledWith(2, '/subject-teacher/applications/approved-1', {
+      headers: { Authorization: 'Bearer subject-teacher-token' },
+    });
+  });
+
+  it('marks attendance considered through the authenticated Subject Teacher API', async () => {
+    const result = { applicationId: 'approved-1', attendanceConsidered: { consideredAt: '2027-04-02T10:00:00.000Z' } };
+    const client = { patch: vi.fn().mockResolvedValue({ data: { success: true, data: result } }) };
+    await expect(markAttendanceConsidered('subject-teacher-token', 'approved-1', client)).resolves.toEqual(result);
+    expect(client.patch).toHaveBeenCalledWith('/subject-teacher/applications/approved-1/attendance-considered', {}, {
+      headers: { Authorization: 'Bearer subject-teacher-token' },
+    });
+  });
+
   it('requests the TG pending endpoint using the authenticated session token', async () => {
     const applications = [{ applicationId: 'tg-app', status: 'PENDING_TG' }];
     const client = { get: vi.fn().mockResolvedValue({ data: { success: true, data: { applications } } }) };

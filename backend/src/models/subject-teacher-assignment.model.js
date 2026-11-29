@@ -29,6 +29,8 @@ subjectTeacherAssignmentSchema.index(
   { subject: 1, classSection: 1 },
   { unique: true }
 );
+subjectTeacherAssignmentSchema.index({ teacher: 1, isActive: 1 });
+subjectTeacherAssignmentSchema.index({ classSection: 1, isActive: 1 });
 
 const SubjectTeacherAssignment = mongoose.model(
   'SubjectTeacherAssignment',

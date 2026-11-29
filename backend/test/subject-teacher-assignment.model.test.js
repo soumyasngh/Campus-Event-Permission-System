@@ -58,6 +58,12 @@ describe('SubjectTeacherAssignment model', () => {
     assert.equal(assignmentIndex[1].unique, true);
   });
 
+  it('indexes active assignments by teacher and class section for workflow lookups', () => {
+    const indexes = SubjectTeacherAssignment.schema.indexes().map(([fields]) => fields);
+    assert.ok(indexes.some((fields) => fields.teacher === 1 && fields.isActive === 1));
+    assert.ok(indexes.some((fields) => fields.classSection === 1 && fields.isActive === 1));
+  });
+
   it('enables createdAt and updatedAt timestamps', () => {
     assert.equal(SubjectTeacherAssignment.schema.options.timestamps, true);
     assert.equal(SubjectTeacherAssignment.schema.path('createdAt').instance, 'Date');

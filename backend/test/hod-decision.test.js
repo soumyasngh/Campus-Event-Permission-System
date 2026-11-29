@@ -21,6 +21,7 @@ const applicationId = '500000000000000000000001';
 
 const query = (result) => ({
   select() { return this; },
+  session() { return this; },
   lean() { return Promise.resolve(result); },
   then(resolve, reject) { return Promise.resolve(result).then(resolve, reject); },
 });
@@ -42,7 +43,7 @@ const application = ({ id = applicationId, createdBy = creatorId, status = 'PEND
   updatedAt: new Date('2027-01-15T10:00:00.000Z'),
 });
 
-const fixture = ({ department = { _id: departmentId }, sections, students, applications = [application()] } = {}) => {
+const fixture = ({ department = { _id: departmentId }, sections, students, applications = [application()], notificationService = async () => 0, transactionRunner = (operation) => operation(null) } = {}) => {
   const captured = {};
   const departmentModel = {
     findOne(filter) { captured.departmentFilter = filter; return query(department); },
@@ -81,7 +82,14 @@ const fixture = ({ department = { _id: departmentId }, sections, students, appli
   return {
     captured,
     applications,
-    service: createHodDecisionService({ departmentModel, classSectionModel, studentModel, applicationModel }),
+    service: createHodDecisionService({
+      departmentModel,
+      classSectionModel,
+      studentModel,
+      applicationModel,
+      notificationService,
+      transactionRunner,
+    }),
   };
 };
 
@@ -100,12 +108,39 @@ describe('HOD application decisions', () => {
     assert.deepEqual(captured.options, { new: true, runValidators: true });
   });
 
+  it('creates subject teacher notifications only after a successful HOD approval', async () => {
+    const notifications = [];
+    const { service } = fixture({
+      notificationService: async (details) => { notifications.push(details); },
+    });
+    const result = await decide(service);
+    assert.equal(result.status, 'APPROVED');
+    assert.deepEqual(notifications, [{
+      applicationId,
+      creatorStudentId: creatorId,
+      departmentId,
+      session: null,
+    }]);
+  });
+
+  it('performs approval and notification writes with the same transaction session', async () => {
+    const transactionSession = { id: 'transaction-session' };
+    const { service, captured } = fixture({
+      notificationService: async ({ session }) => assert.equal(session, transactionSession),
+      transactionRunner: (operation) => operation(transactionSession),
+    });
+    await decide(service);
+    assert.equal(captured.options.session, transactionSession);
+  });
+
   it('rejects with a trimmed reason', async () => {
-    const { service, applications } = fixture();
+    const notifications = [];
+    const { service, applications } = fixture({ notificationService: async (details) => notifications.push(details) });
     const result = await decide(service, { decision: 'REJECT', rejectionReason: '  Missing details  ' });
     assert.equal(result.status, 'REJECTED');
     assert.equal(result.rejectionReason, 'Missing details');
     assert.equal(applications[0].rejectionReason, 'Missing details');
+    assert.deepEqual(notifications, []);
   });
 
   it('clears an old rejection reason when approving', async () => {
