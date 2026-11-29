@@ -103,6 +103,11 @@ const standardFixture = (overrides = {}) => fixture({
       createdBy: student(ownCreatorId, 'ENR-OWN-1', 'Own Student', ownSectionId),
       status: 'PENDING_HOD',
     }),
+    application({
+      id: '400000000000000000000005',
+      createdBy: student(ownCreatorId, 'ENR-OWN-1', 'Own Student', ownSectionId),
+      status: 'DRAFT',
+    }),
   ],
   ...overrides,
 });
@@ -150,6 +155,7 @@ describe('Teacher Guardian pending application listing', () => {
     const result = await service(tgUserId);
     assert.equal(captured.applicationFilter.status, 'PENDING_TG');
     assert.equal(result.some((item) => item.status === 'PENDING_HOD'), false);
+    assert.equal(result.some((item) => item.status === 'DRAFT'), false);
   });
 
   it('routes team applications by creator ClassSection, not by participant sections', async () => {

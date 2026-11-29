@@ -5,7 +5,11 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
-    include: ['test/student-dashboard.test.jsx', 'test/applications-service.test.js'],
+    include: [
+      'test/student-dashboard.test.jsx',
+      'test/applications-service.test.js',
+      'test/individual-application.test.jsx',
+    ],
     clearMocks: true,
     restoreMocks: true,
   },

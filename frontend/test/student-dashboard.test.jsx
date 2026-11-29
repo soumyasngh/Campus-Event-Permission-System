@@ -72,6 +72,14 @@ describe('Student Dashboard', () => {
     expect(within(renderedEvents[1]).getByText('Event rejected')).toBeTruthy();
   });
 
+  it('marks saved drafts and links each one to its continue route', async () => {
+    fetchApplicationsMock.mockResolvedValue([app('draft-7', 'DRAFT', 7, 'Planning a Workshop')]);
+    renderDashboard();
+    const continueLink = await screen.findByRole('link', { name: 'Continue draft' });
+    expect(continueLink.getAttribute('href')).toBe('/student/applications/drafts/draft-7');
+    expect(screen.getByText('Draft')).toBeTruthy();
+  });
+
   it('shows the empty state when the API returns no applications', async () => {
     fetchApplicationsMock.mockResolvedValue([]);
     renderDashboard();

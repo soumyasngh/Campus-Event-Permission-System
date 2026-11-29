@@ -10,6 +10,12 @@ import getHodPendingApplicationsController from './hod-pending.controller.js';
 import hodDecisionController from './hod-decision.controller.js';
 import { validateHodDecision } from './hod-decision.validation.js';
 import getMyApplicationsController from './my-applications.controller.js';
+import applicationDraftController from './application-draft.controller.js';
+import {
+  validateApplicationDraft,
+  validateApplicationDraftId,
+  validateDraftSubmissionBody,
+} from './application-draft.validation.js';
 
 const createApplicationRouter = ({
   authenticationMiddleware = authenticate,
@@ -22,8 +28,43 @@ const createApplicationRouter = ({
   hodPendingApplicationsController = getHodPendingApplicationsController,
   hodDecisionApplicationController = hodDecisionController,
   myApplicationsController = getMyApplicationsController,
+  draftController = applicationDraftController,
 } = {}) => {
   const router = Router();
+
+  router.post(
+    '/drafts',
+    authenticationMiddleware,
+    authorizationMiddleware,
+    validateApplicationDraft,
+    draftController.create
+  );
+
+  router.get(
+    '/drafts/:applicationId',
+    authenticationMiddleware,
+    authorizationMiddleware,
+    validateApplicationDraftId,
+    draftController.get
+  );
+
+  router.patch(
+    '/drafts/:applicationId',
+    authenticationMiddleware,
+    authorizationMiddleware,
+    validateApplicationDraftId,
+    validateApplicationDraft,
+    draftController.update
+  );
+
+  router.post(
+    '/drafts/:applicationId/submit',
+    authenticationMiddleware,
+    authorizationMiddleware,
+    validateApplicationDraftId,
+    validateDraftSubmissionBody,
+    draftController.submit
+  );
 
   router.get(
     '/my',

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import RoleLayout from '../../layouts/RoleLayout.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { fetchMyApplications } from '../../services/applications.js';
@@ -57,6 +58,7 @@ function SummaryCard({ label, value, detail, tone = 'slate' }) {
 
 function StudentDashboard() {
   const { session, user } = useAuth();
+  const location = useLocation();
   const [applications, setApplications] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
@@ -92,6 +94,17 @@ function StudentDashboard() {
           <p className="mt-2 text-slate-600">Keep track of your campus event permission requests and their review progress.</p>
         </section>
 
+        {location.state?.applicationSubmitted && (
+          <p className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">
+            Application submitted successfully.
+          </p>
+        )}
+        {location.state?.draftSaved && (
+          <p className="mt-6 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-800" role="status">
+            Draft saved. You can continue it from your applications list.
+          </p>
+        )}
+
         <section aria-label="Application summary" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <SummaryCard label="Total applications" value={isLoading ? '—' : summary.total} />
           <SummaryCard label="Pending" value={isLoading ? '—' : summary.pending} detail="TG and HOD review" tone="amber" />
@@ -106,6 +119,12 @@ function StudentDashboard() {
               <h2 className="text-xl font-semibold text-slate-900" id="recent-applications-heading">Recent applications</h2>
               <p className="mt-1 text-sm text-slate-600">Your latest permission requests.</p>
             </div>
+            <Link
+              className="shrink-0 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
+              to="/student/applications/new"
+            >
+              New Application
+            </Link>
           </div>
 
           {isLoading ? (
@@ -145,6 +164,14 @@ function StudentDashboard() {
                     <p className="shrink-0 text-sm text-slate-500">
                       {application.status === 'DRAFT' ? 'Created' : 'Submitted'} {formatDate(application.createdAt)}
                     </p>
+                    {application.status === 'DRAFT' && (
+                      <Link
+                        className="shrink-0 text-sm font-semibold text-blue-700 hover:text-blue-900"
+                        to={`/student/applications/drafts/${application.applicationId}`}
+                      >
+                        Continue draft
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>

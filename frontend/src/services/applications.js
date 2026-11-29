@@ -10,3 +10,70 @@ export const fetchMyApplications = async (token, client = api) => {
   }
   return applications;
 };
+
+export const createIndividualApplication = async (token, applicationData, client = api) => {
+  const payload = {
+    applicationType: 'INDIVIDUAL',
+    participants: [],
+    eventName: applicationData.eventName.trim(),
+    eventType: applicationData.eventType.trim(),
+    organizer: applicationData.organizer.trim(),
+    eventLocation: applicationData.eventLocation.trim(),
+    startDate: applicationData.startDate,
+    endDate: applicationData.endDate,
+    purpose: applicationData.purpose.trim(),
+    ...(applicationData.description.trim() ? { description: applicationData.description.trim() } : {}),
+  };
+  const response = await client.post('/applications', payload, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.data?.success || !response.data?.data) {
+    throw new Error('The server returned an invalid application response.');
+  }
+  return response.data.data;
+};
+
+const draftPayload = (applicationData) => ({
+  eventName: applicationData.eventName,
+  eventType: applicationData.eventType,
+  organizer: applicationData.organizer,
+  eventLocation: applicationData.eventLocation,
+  startDate: applicationData.startDate,
+  endDate: applicationData.endDate,
+  purpose: applicationData.purpose,
+  description: applicationData.description,
+});
+
+const draftFromResponse = (response) => {
+  const draft = response.data?.data?.draft;
+  if (!response.data?.success || !draft) throw new Error('The server returned an invalid draft response.');
+  return draft;
+};
+
+export const createIndividualDraft = async (token, applicationData, client = api) => draftFromResponse(
+  await client.post('/applications/drafts', draftPayload(applicationData), {
+    headers: { Authorization: `Bearer ${token}` },
+  }),
+);
+
+export const updateIndividualDraft = async (token, applicationId, applicationData, client = api) => draftFromResponse(
+  await client.patch(`/applications/drafts/${applicationId}`, draftPayload(applicationData), {
+    headers: { Authorization: `Bearer ${token}` },
+  }),
+);
+
+export const fetchIndividualDraft = async (token, applicationId, client = api) => draftFromResponse(
+  await client.get(`/applications/drafts/${applicationId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  }),
+);
+
+export const submitIndividualDraft = async (token, applicationId, client = api) => {
+  const response = await client.post(`/applications/drafts/${applicationId}/submit`, {}, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.data?.success || !response.data?.data?.application) {
+    throw new Error('The server returned an invalid application response.');
+  }
+  return response.data.data.application;
+};

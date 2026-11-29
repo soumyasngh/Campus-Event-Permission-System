@@ -8,6 +8,10 @@ const APPLICATION_STATUSES = [
   'APPROVED',
   'REJECTED',
 ];
+const requiredUnlessDraft = function requiredUnlessDraft() {
+  const status = typeof this.get === 'function' ? this.get('status') : this.status;
+  return status !== 'DRAFT';
+};
 
 const applicationSchema = new mongoose.Schema(
   {
@@ -29,34 +33,34 @@ const applicationSchema = new mongoose.Schema(
     ],
     eventName: {
       type: String,
-      required: true,
+      required: requiredUnlessDraft,
       trim: true,
     },
     eventType: {
       type: String,
-      required: true,
+      required: requiredUnlessDraft,
       trim: true,
     },
     organizer: {
       type: String,
-      required: true,
+      required: requiredUnlessDraft,
       trim: true,
     },
     eventLocation: {
       type: String,
-      required: true,
+      required: requiredUnlessDraft,
       trim: true,
     },
     startDate: {
       type: Date,
-      required: true,
+      required: requiredUnlessDraft,
     },
     endDate: {
       type: Date,
-      required: true,
+      required: requiredUnlessDraft,
       validate: {
         validator(endDate) {
-          return !this.startDate || endDate >= this.startDate;
+          return !this.startDate || !endDate || endDate >= this.startDate;
         },
         message: 'End date must not precede start date.',
       },
@@ -67,7 +71,7 @@ const applicationSchema = new mongoose.Schema(
     },
     purpose: {
       type: String,
-      required: true,
+      required: requiredUnlessDraft,
       trim: true,
     },
     status: {

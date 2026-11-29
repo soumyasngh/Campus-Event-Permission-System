@@ -36,21 +36,33 @@ describe('Application model', () => {
     await assert.doesNotReject(application.validate());
   });
 
-  it('requires creator, application type, event details, dates, and purpose', async () => {
+  it('requires creator and application type for every application', async () => {
     const application = new Application({});
     await assert.rejects(application.validate(), (error) => {
-      for (const field of [
-        'createdBy',
-        'applicationType',
-        'eventName',
-        'eventType',
-        'organizer',
-        'eventLocation',
-        'startDate',
-        'endDate',
-        'purpose',
-      ]) {
+      for (const field of ['createdBy', 'applicationType']) {
         assert.ok(error.errors[field], `${field} should be required`);
+      }
+      return true;
+    });
+  });
+
+  it('allows an incomplete DRAFT but requires full details once submitted', async () => {
+    const draft = new Application({
+      createdBy: validApplication.createdBy,
+      applicationType: 'INDIVIDUAL',
+      status: 'DRAFT',
+      eventName: 'Saved for later',
+    });
+    await assert.doesNotReject(draft.validate());
+
+    const submitted = new Application({
+      createdBy: validApplication.createdBy,
+      applicationType: 'INDIVIDUAL',
+      status: 'PENDING_TG',
+    });
+    await assert.rejects(submitted.validate(), (error) => {
+      for (const field of ['eventName', 'eventType', 'organizer', 'eventLocation', 'startDate', 'endDate', 'purpose']) {
+        assert.ok(error.errors[field], `${field} should be required after submission`);
       }
       return true;
     });
