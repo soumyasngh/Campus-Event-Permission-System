@@ -12,6 +12,7 @@ const createAuthorizeMiddleware = (...roles) => {
       return res.status(401).json({
         success: false,
         message: 'Authentication required.',
+        errors: [],
       });
     }
 
@@ -19,6 +20,7 @@ const createAuthorizeMiddleware = (...roles) => {
       return res.status(403).json({
         success: false,
         message: 'You do not have permission to access this resource.',
+        errors: [],
       });
     }
 

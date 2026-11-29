@@ -4,6 +4,7 @@ import { verifyAuthToken } from '../../utils/token.util.js';
 const unauthorized = (res) => res.status(401).json({
   success: false,
   message: 'Authentication required.',
+  errors: [],
 });
 
 const createAuthenticateMiddleware = ({ userModel = User, verifyToken = verifyAuthToken } = {}) =>

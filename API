@@ -1,0 +1,163 @@
+[1mdiff --git a/backend/src/features/applications/tg-pending.service.js b/backend/src/features/applications/tg-pending.service.js[m
+[1mnew file mode 100644[m
+[1mindex 0000000..97b9cb6[m
+[1m--- /dev/null[m
+[1m+++ b/backend/src/features/applications/tg-pending.service.js[m
+[36m@@ -0,0 +1,76 @@[m
+[32m+[m[32mimport Application from '../../models/application.model.js';[m
+[32m+[m[32mimport ClassSection from '../../models/class-section.model.js';[m
+[32m+[m[32mimport Student from '../../models/student.model.js';[m
+[32m+[m
+[32m+[m[32mconst idString = (id) => id?.toString?.() ?? String(id);[m
+[32m+[m
+[32m+[m[32mconst toStudentSummary = (student) => ({[m
+[32m+[m[32m  id: student?._id ? idString(student._id) : null,[m
+[32m+[m[32m  name: student?.user?.name ?? null,[m
+[32m+[m[32m  enrollmentNumber: student?.enrollmentNumber ?? null,[m
+[32m+[m[32m});[m
+[32m+[m
+[32m+[m[32mconst toPendingApplication = (application) => ({[m
+[32m+[m[32m  applicationId: idString(application._id),[m
+[32m+[m[32m  status: application.status,[m
+[32m+[m[32m  applicationType: application.applicationType,[m
+[32m+[m[32m  eventName: application.eventName,[m
+[32m+[m[32m  eventType: application.eventType,[m
+[32m+[m[32m  organizer: application.organizer,[m
+[32m+[m[32m  eventLocation: application.eventLocation,[m
+[32m+[m[32m  startDate: application.startDate,[m
+[32m+[m[32m  endDate: application.endDate,[m
+[32m+[m[32m  purpose: application.purpose,[m
+[32m+[m[32m  ...(application.description === undefined ? {} : { description: application.description }),[m
+[32m+[m[32m  createdAt: application.createdAt,[m
+[32m+[m[32m  creator: toStudentSummary(application.createdBy),[m
+[32m+[m[32m  participants: (application.participants ?? []).map(toStudentSummary),[m
+[32m+[m[32m});[m
+[32m+[m
+[32m+[m[32mconst createTgPendingApplicationsService = ({[m
+[32m+[m[32m  classSectionModel = ClassSection,[m
+[32m+[m[32m  studentModel = Student,[m
+[32m+[m[32m  applicationModel = Application,[m
+[32m+[m[32m} = {}) => async (teacherGuardianUserId) => {[m
+[32m+[m[32m  const assignedClassSections = await classSectionModel[m
+[32m+[m[32m    .find({ teacherGuardian: teacherGuardianUserId, isActive: true })[m
+[32m+[m[32m    .select('_id')[m
+[32m+[m[32m    .lean();[m
+[32m+[m[32m  const classSectionIds = assignedClassSections.map((classSection) => classSection._id);[m
+[32m+[m
+[32m+[m[32m  if (classSectionIds.length === 0) return [];[m
+[32m+[m
+[32m+[m[32m  const creatorStudents = await studentModel[m
+[32m+[m[32m    .find({ classSection: { $in: classSectionIds } })[m
+[32m+[m[32m    .select('_id')[m
+[32m+[m[32m    .lean();[m
+[32m+[m[32m  const creatorStudentIds = creatorStudents.map((student) => student._id);[m
+[32m+[m
+[32m+[m[32m  if (creatorStudentIds.length === 0) return [];[m
+[32m+[m
+[32m+[m[32m  const applications = await applicationModel[m
+[32m+[m[32m    .find({[m
+[32m+[m[32m      createdBy: { $in: creatorStudentIds },[m
+[32m+[m[32m      status: 'PENDING_TG',[m
+[32m+[m[32m    })[m
+[32m+[m[32m    .select('status applicationType eventName eventType organizer eventLocation startDate endDate purpose description createdAt createdBy participants')[m
+[32m+[m[32m    .populate({[m
+[32m+[m[32m      path: 'createdBy',[m
+[32m+[m[32m      select: 'enrollmentNumber user',[m
+[32m+[m[32m      populate: { path: 'user', select: 'name' },[m
+[32m+[m[32m    })[m
+[32m+[m[32m    .populate({[m
+[32m+[m[32m      path: 'participants',[m
+[32m+[m[32m      select: 'enrollmentNumber user',[m
+[32m+[m[32m      populate: { path: 'user', select: 'name' },[m
+[32m+[m[32m    })[m
+[32m+[m[32m    .sort({ createdAt: -1 })[m
+[32m+[m[32m    .lean();[m
+[32m+[m
+[32m+[m[32m  return applications.map(toPendingApplication);[m
+[32m+[m[32m};[m
+[32m+[m
+[32m+[m[32mconst getTgPendingApplications = createTgPendingApplicationsService();[m
+[32m+[m
+[32m+[m[32mexport { createTgPendingApplicationsService };[m
+[32m+[m[32mexport default getTgPendingApplications;[m
+[1mdiff --git a/backend/test/tg-pending-applications.test.js b/backend/test/tg-pending-applications.test.js[m
+[1mnew file mode 100644[m
+[1mindex 0000000..68e7580[m
+[1m--- /dev/null[m
+[1m+++ b/backend/test/tg-pending-applications.test.js[m
+[36m@@ -0,0 +1,252 @@[m
+[32m+[m[32mimport assert from 'node:assert/strict';[m
+[32m+[m[32mimport express from 'express';[m
+[32m+[m[32mimport { createServer } from 'node:http';[m
+[32m+[m[32mimport { describe, it } from 'node:test';[m
+[32m+[m[32mimport { createAuthenticateMiddleware } from '../src/features/auth/authenticate.middleware.js';[m
+[32m+[m[32mimport { createApplicationRouter } from '../src/features/applications/application.routes.js';[m
+[32m+[m[32mimport { createTgPendingApplicationsService } from '../src/features/applications/tg-pending.service.js';[m
+[32m+[m
+[32m+[m[32mconst tgUserId = '100000000000000000000001';[m
+[32m+[m[32mconst otherTgUserId = '100000000000000000000002';[m
+[32m+[m[32mconst studentUserId = '100000000000000000000003';[m
+[32m+[m[32mconst hodUserId = '100000000000000000000004';[m
+[32m+[m[32mconst adminUserId = '100000000000000000000005';[m
+[32m+[m[32mconst ownSectionId = '200000000000000000000001';[m
+[32m+[m[32mconst otherSectionId = '200000000000000000000002';[m
+[32m+[m[32mconst ownCreatorId = '300000000000000000000001';[m
+[32m+[m[32mconst otherCreatorId = '300000000000000000000002';[m
+[32m+[m[32mconst teammateId = '300000000000000000000003';[m
+[32m+[m
+[32m+[m[32mconst chain = (result) => ({[m
+[32m+[m[32m  select() { return this; },[m
+[32m+[m[32m  populate() { return this; },[m
+[32m+[m[32m  sort() { return this; },[m
+[32m+[m[32m  lean() { return Promise.resolve(result); },[m
+[32m+[m[32m});[m
+[32m+[m
+[32m+[m[32mconst student = (id, enrollmentNumber, name, classSection) => ({[m
+[32m+[m[32m  _id: id,[m
+[32m+[m[32m  enrollmentNumber,[m
+[32m+[m[32m  classSection,[m
+[32m+[m[32m  user: { _id: `${id.slice(0, 23)}1`, name, email: 'private@example.test', password: 'must-not-leak' },[m
+[32m+[m[32m});[m
+[32m+[m
+[32m+[m[32mconst application = ({[m
+[32m+[m[32m  id,[m
+[32m+[m[32m  createdBy,[m
+[32m+[m[32m  status = 'PENDING_TG',[m
+[32m+[m[32m  applicationType = 'INDIVIDUAL',[m
+[32m+[m[32m  participants = [createdBy],[m
+[32m+[m[32m  eventName = 'Campus Workshop',[m
+[32m+[m[32m}) => ({[m
+[32m+[m[32m  _id: id,[m
+[32m+[m[32m  createdBy,[m
+[32m+[m[32m  participants,[m
+[32m+[m[32m  status,[m
+[32m+[m[32m  applicationType,[m
+[32m+[m[32m  eventName,[m
+[32m+[m[32m  eventType: 'Workshop',[m
+[32m+[m[32m  organizer: 'Academic Council',[m
+[32m+[m[32m  eventLocation: 'Main Hall',[m
+[32m+[m[32m  startDate: new Date('2027-02-10T09:00:00.000Z'),[m
+[32m+[m[32m  endDate: new Date('2027-02-10T17:00:00.000Z'),[m
+[32m+[m[32m  purpose: 'Attend the workshop.',[m
+[32m+[m[32m  createdAt: new Date('2027-01-15T10:00:00.000Z'),[m
+[32m+[m[32m});[m
+[32m+[m
+[32m+[m[32mconst fixture = ({ sections, students, applications }) => {[m
+[32m+[m[32m  const captured = {};[m
+[32m+[m[32m  const classSectionModel = {[m
+[32m+[m[32m    find(filter) {[m
+[32m+[m[32m      captured.classSectionFilter = filter;[m
+[32m+[m[32m      return chain(sections.filter((item) => item.isActive && item.teacherGuardian === filter.teacherGuardian));[m
+[32m+[m[32m    },[m
+[32m+[m[32m  };[m
+[32m+[m[32m  const studentModel = {[m
+[32m+[m[32m    find(filter) {[m
+[32m+[m[32m      captured.studentFilter = filter;[m
+[32m+[m[32m      const sectionIds = new Set(filter.classSection.$in);[m
+[32m+[m[32m      return chain(students.filter((item) => sectionIds.has(item.classSection)));[m
+[32m+[m[32m    },[m
+[32m+[m[32m  };[m
+[32m+[m[32m  const applicationModel = {[m
+[32m+[m[32m    find(filter) {[m
+[32m+[m[32m      captured.applicationFilter = filter;[m
+[32m+[m[32m      const 

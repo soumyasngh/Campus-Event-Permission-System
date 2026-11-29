@@ -20,7 +20,7 @@ describe('role authorization middleware', () => {
   it('returns 401 when req.user is missing', () => {
     const result = runMiddleware(authorize('STUDENT'), {});
     assert.equal(result.status, 401);
-    assert.deepEqual(result.body, { success: false, message: 'Authentication required.' });
+    assert.deepEqual(result.body, { success: false, message: 'Authentication required.', errors: [] });
     assert.equal(result.nextCalled, false);
   });
 
@@ -36,6 +36,7 @@ describe('role authorization middleware', () => {
     assert.deepEqual(result.body, {
       success: false,
       message: 'You do not have permission to access this resource.',
+      errors: [],
     });
     assert.equal(result.nextCalled, false);
   });

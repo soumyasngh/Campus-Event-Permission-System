@@ -3,13 +3,23 @@ import authenticate from '../auth/authenticate.middleware.js';
 import authorize from '../auth/authorize.middleware.js';
 import submitApplicationController, { createApplicationController } from './application.controller.js';
 import { validateApplicationSubmission } from './application.validation.js';
+import getTgPendingApplicationsController from './tg-pending.controller.js';
 
 const createApplicationRouter = ({
   authenticationMiddleware = authenticate,
   authorizationMiddleware = authorize('STUDENT'),
+  tgAuthorizationMiddleware = authorize('TEACHER_GUARDIAN'),
   controller = submitApplicationController,
+  pendingApplicationsController = getTgPendingApplicationsController,
 } = {}) => {
   const router = Router();
+
+  router.get(
+    '/tg/pending',
+    authenticationMiddleware,
+    tgAuthorizationMiddleware,
+    pendingApplicationsController
+  );
 
   router.post(
     '/',

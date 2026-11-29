@@ -49,7 +49,7 @@ describe('authenticate middleware', () => {
   it('rejects a missing Authorization header', async () => {
     const result = await runMiddleware(createAuthenticateMiddleware(), makeRequest());
     assert.equal(result.status, 401);
-    assert.deepEqual(result.body, { success: false, message: 'Authentication required.' });
+    assert.deepEqual(result.body, { success: false, message: 'Authentication required.', errors: [] });
   });
 
   it('rejects an Authorization header without Bearer format', async () => {
